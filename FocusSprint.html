@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10151c">
+  <meta name="description" content="A quick browser game to challenge your attention and reflexes.">
+  <title>Focus Sprint</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #10151c;
+      color: #f5f7fa;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 28px 18px;
+      background: radial-gradient(ellipse at 50% 0%, #1b2b39 0%, #10151c 56%);
+    }
+
+    main { width: min(100%, 760px); }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: #115311;
+      font-size: .76rem;
+      font-weight: 750;
+      letter-spacing: .16em;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      letter-spacing: -.055em;
+      text-align: center;
+    }
+
+    .intro {
+      margin: 10px auto 24px;
+      max-width: 440px;
+      color: #a9b6c4;
+      line-height: 1.55;
+      text-align: center;
+    }
+
+    .game-card {
+      overflow: hidden;
+      border: 1px solid #2b3948;
+      border-radius: 22px;
+      background: #17212b;
+      box-shadow: 0 24px 70px #0005;
+    }
+
+    .scorebar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 20px;
+      border-bottom: 1px solid #2b3948;
+    }
+
+    .score-metric { display: grid; gap: 3px; }
+    .score-metric:last-child { text-align: right; }
+
+    .score-label {
+      color: #9eacba;
+      font-size: .75rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .score {
+      color: #fff;
+      font-size: 1.35rem;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .game-status {
+      min-height: 20px;
+      margin: 14px 16px 0;
+      color: #a9b6c4;
+      font-size: .9rem;
+      text-align: center;
+    }
+
+    .board {
+      position: relative;
+      display: grid;
+      min-height: 390px;
+      place-items: center;
+      margin: 16px;
+      overflow: hidden;
+      border: 1px solid #304354;
+      border-radius: 15px;
+      background-color: #111a22;
+      background-image: radial-gradient(#7f9aad2c 1px, transparent 1px);
+      background-size: 22px 22px;
+      cursor: crosshair;
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    .board:focus-visible {
+      outline: 3px solid #79e0c0;
+      outline-offset: 3px;
+    }
+
+    .target {
+      position: absolute;
+      z-index: 1;
+      width: 68px;
+      height: 68px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: #115311;
+      box-shadow: 0 0 0 8px #023a1026, 0 8px 25px #0007;
+      cursor: pointer;
+      transition: transform 100ms ease, box-shadow 100ms ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .target::before {
+      width: 20px;
+      height: 20px;
+      border: 3px solid #173c37;
+      border-radius: 50%;
+      content: "";
+    }
+
+    .target:hover { transform: scale(1.06); }
+    .target:active { transform: scale(.91); }
+    .target:focus-visible { outline: 3px solid #fff; outline-offset: 5px; }
+    .target[hidden] { display: none; }
+
+    .board-message {
+      position: absolute;
+      z-index: 2;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      gap: 8px;
+      padding: 24px;
+      background: #111a22eb;
+      text-align: center;
+      cursor: default;
+    }
+
+    .board-message[hidden] { display: none; }
+
+    .message-title {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 750;
+    }
+
+    .message-copy {
+      max-width: 330px;
+      margin: 0 auto;
+      color: #a9b6c4;
+      line-height: 1.5;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      padding: 0 16px 18px;
+    }
+
+    .start-button {
+      min-width: 170px;
+      min-height: 48px;
+      padding: 12px 22px;
+      border: 0;
+      border-radius: 999px;
+      background: #115311;
+      color: #10231f;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 120ms ease, background 120ms ease;
+    }
+
+    .start-button:hover { transform: translateY(-1px); background: #91f0d1; }
+    .start-button:active { transform: translateY(1px); }
+    .start-button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+    .hint {
+      margin: 14px 0 0;
+      color: #82909e;
+      font-size: .85rem;
+      text-align: center;
+    }
+
+    @media (max-width: 520px) {
+      body { padding: 22px 12px; }
+      .board { min-height: 52vh; margin: 12px; }
+      .scorebar { padding: 14px 16px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">Attention + reflexes</p>
+    <h1>Focus Sprint</h1>
+    <p class="intro">Stay focused, hit the target, and see how long your streak lasts.</p>
+
+    <section class="game-card" aria-label="Focus Sprint game">
+      <div class="scorebar">
+        <div class="score-metric">
+          <span class="score-label">Targets hit</span>
+          <output class="score" id="score" aria-live="polite">0</output>
+        </div>
+        <div class="score-metric">
+          <span class="score-label">Difficulty</span>
+          <output class="score" id="difficulty">Level 1</output>
+        </div>
+        <div class="score-metric">
+          <span class="score-label">Personal best</span>
+          <output class="score" id="personalBest">0</output>
+        </div>
+      </div>
+      <p class="game-status" id="gameStatus" role="status" aria-live="polite">Ready when you are.</p>
+
+      <div class="board" id="board" role="group" tabindex="0" aria-label="Play area. Click the target. Clicking anywhere else ends the round.">
+        <button class="target" id="target" type="button" aria-label="Hit target" hidden></button>
+        <div class="board-message" id="boardMessage" aria-live="polite">
+          <p class="message-title" id="messageTitle">Ready?</p>
+          <p class="message-copy" id="messageCopy">Targets appear in changing places. Click each one before it disappears. An empty click ends the round.</p>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="start-button" id="startButton" type="button">Start round</button>
+      </div>
+    </section>
+    <p class="hint">How to play: hit each target before it disappears. Clicking empty space ends the round. The challenge gets faster as your hit count grows.</p>
+  </main>
+
+  <script>
+    const board = document.querySelector("#board");
+    const target = document.querySelector("#target");
+    const scoreOutput = document.querySelector("#score");
+    const difficultyOutput = document.querySelector("#difficulty");
+    const personalBestOutput = document.querySelector("#personalBest");
+    const boardMessage = document.querySelector("#boardMessage");
+    const messageTitle = document.querySelector("#messageTitle");
+    const messageCopy = document.querySelector("#messageCopy");
+    const gameStatus = document.querySelector("#gameStatus");
+    const startButton = document.querySelector("#startButton");
+
+    let score = 0;
+    let running = false;
+    let nextTargetTimer = null;
+    let targetDeadlineTimer = null;
+    let difficultyLevel = 0;
+    let nextSpeedUpAt = 4;
+    let targetShownAt = null;
+    let reactionTimes = [];
+    const personalBestKey = "focus-sprint-personal-best";
+    let personalBest = 0;
+
+    try {
+      const savedBest = Number.parseInt(window.localStorage.getItem(personalBestKey), 10);
+      if (Number.isFinite(savedBest) && savedBest >= 0) personalBest = savedBest;
+    } catch {
+      // Keep the game playable if browser storage is unavailable.
+    }
+    personalBestOutput.value = String(personalBest);
+
+    function clearTimers() {
+      window.clearTimeout(nextTargetTimer);
+      window.clearTimeout(targetDeadlineTimer);
+      nextTargetTimer = null;
+      targetDeadlineTimer = null;
+    }
+
+    function randomBetween(min, max) {
+      return Math.random() * (max - min) + min;
+    }
+
+    function savePersonalBest() {
+      if (score <= personalBest) return false;
+      personalBest = score;
+      personalBestOutput.value = String(personalBest);
+      try {
+        window.localStorage.setItem(personalBestKey, String(personalBest));
+      } catch {
+        // The in-memory best still updates for this visit.
+      }
+      return true;
+    }
+
+    function scheduleTarget() {
+      if (!running) return;
+      gameStatus.textContent = `Level ${difficultyLevel + 1} · next target incoming...`;
+      const minDelay = Math.max(100, 350 * Math.pow(0.84, difficultyLevel));
+      const maxDelay = Math.max(minDelay + 120, 1100 * Math.pow(0.84, difficultyLevel));
+      nextTargetTimer = window.setTimeout(showTarget, randomBetween(minDelay, maxDelay));
+    }
+
+    function showTarget() {
+      if (!running) return;
+
+      const safeEdge = 14;
+      const targetSize = 68;
+      const maxLeft = Math.max(safeEdge, board.clientWidth - targetSize - safeEdge);
+      const maxTop = Math.max(safeEdge, board.clientHeight - targetSize - safeEdge);
+      target.style.left = `${randomBetween(safeEdge, maxLeft)}px`;
+      target.style.top = `${randomBetween(safeEdge, maxTop)}px`;
+      target.hidden = false;
+      gameStatus.textContent = `Level ${difficultyLevel + 1} · target's up! Click it before it disappears.`;
+      target.focus({ preventScroll: true });
+      targetShownAt = performance.now();
+      const minVisibleTime = Math.max(450, 900 * Math.pow(0.9, difficultyLevel));
+      const maxVisibleTime = Math.max(minVisibleTime + 200, 1650 * Math.pow(0.9, difficultyLevel));
+      targetDeadlineTimer = window.setTimeout(() => endRound("timeout"), randomBetween(minVisibleTime, maxVisibleTime));
+    }
+
+    function startRound() {
+      clearTimers();
+      score = 0;
+      running = true;
+      difficultyLevel = 0;
+      nextSpeedUpAt = 4;
+      targetShownAt = null;
+      reactionTimes = [];
+      scoreOutput.value = "0";
+      difficultyOutput.value = "Level 1";
+      target.hidden = true;
+      boardMessage.hidden = true;
+      startButton.textContent = "Restart round";
+      gameStatus.textContent = "Get ready...";
+      board.focus({ preventScroll: true });
+      scheduleTarget();
+    }
+
+    function endRound(reason) {
+      if (!running) return;
+      running = false;
+      clearTimers();
+      target.hidden = true;
+      const newPersonalBest = savePersonalBest();
+      messageTitle.textContent = newPersonalBest ? "New personal best!" : reason === "timeout" ? "Too slow" : "Round over";
+      const ending = reason === "timeout" ? "The target disappeared before you clicked it." : "You clicked outside the target.";
+      const averageReaction = reactionTimes.length
+        ? `Average reaction time: ${Math.round(reactionTimes.reduce((total, time) => total + time, 0) / reactionTimes.length)} ms.`
+        : "No successful hits to measure reaction time.";
+      messageCopy.textContent = `${ending} You hit ${score} ${score === 1 ? "target" : "targets"}. ${averageReaction} Personal best: ${personalBest}. Click play again to restart.`;
+      boardMessage.hidden = false;
+      gameStatus.textContent = "Round ended.";
+      startButton.textContent = "Play again";
+      startButton.focus({ preventScroll: true });
+    }
+
+    target.addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (!running) return;
+      if (targetShownAt !== null) reactionTimes.push(performance.now() - targetShownAt);
+      score += 1;
+      scoreOutput.value = String(score);
+      if (score >= nextSpeedUpAt) {
+        difficultyLevel += 1;
+        const hitsToNextSpeedUp = Math.max(1, Math.ceil(4 * Math.pow(0.72, difficultyLevel)));
+        nextSpeedUpAt = score + hitsToNextSpeedUp;
+        difficultyOutput.value = `Level ${difficultyLevel + 1}`;
+      }
+      target.hidden = true;
+      targetShownAt = null;
+      window.clearTimeout(targetDeadlineTimer);
+      targetDeadlineTimer = null;
+      gameStatus.textContent = "Nice hit. Get ready for the next one.";
+      board.focus({ preventScroll: true });
+      scheduleTarget();
+    });
+
+    board.addEventListener("click", (event) => {
+      if (!running) return;
+      if (event.target === boardMessage || boardMessage.contains(event.target)) return;
+      endRound("empty");
+    });
+
+    board.addEventListener("keydown", (event) => {
+      if (running && event.target === board && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        endRound("empty");
+      }
+    });
+
+    startButton.addEventListener("click", startRound);
+  </script>
+</body>
+</html>
