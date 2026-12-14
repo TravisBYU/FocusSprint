@@ -164,6 +164,87 @@
 
     .board-message[hidden] { display: none; }
 
+    .run-summary {
+      width: min(calc(100% - 32px), 420px);
+      padding: 28px;
+      border: 1px solid #3b5264;
+      border-radius: 20px;
+      background: #17212b;
+      color: #f5f7fa;
+      box-shadow: 0 24px 70px #0009;
+    }
+
+    .run-summary::backdrop { background: #080d13cc; }
+
+    .summary-eyebrow {
+      margin: 0 0 8px;
+      color: #91f0d1;
+      font-size: .76rem;
+      font-weight: 750;
+      letter-spacing: .12em;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .summary-title {
+      margin: 0;
+      font-size: 1.65rem;
+      text-align: center;
+    }
+
+    .summary-copy {
+      margin: 10px 0 20px;
+      color: #a9b6c4;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 0 0 22px;
+    }
+
+    .summary-stat {
+      padding: 12px;
+      border: 1px solid #2b3948;
+      border-radius: 12px;
+      background: #111a22;
+    }
+
+    .summary-stat dt {
+      color: #9eacba;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+    }
+
+    .summary-stat dd {
+      margin: 5px 0 0;
+      font-size: 1.2rem;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-actions { display: flex; justify-content: center; }
+
+    .summary-play {
+      min-width: 170px;
+      min-height: 48px;
+      padding: 12px 22px;
+      border: 0;
+      border-radius: 999px;
+      background: #91f0d1;
+      color: #10231f;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .summary-play:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
     .message-title {
       margin: 0;
       font-size: 1.45rem;
@@ -254,6 +335,18 @@
         <button class="start-button" id="startButton" type="button">Start round</button>
       </div>
     </section>
+    <dialog class="run-summary" id="runSummary" aria-labelledby="summaryTitle" aria-describedby="summaryCopy">
+      <p class="summary-eyebrow">Run complete</p>
+      <h2 class="summary-title" id="summaryTitle">Your run</h2>
+      <p class="summary-copy" id="summaryCopy"></p>
+      <dl class="summary-stats">
+        <div class="summary-stat"><dt>Targets hit</dt><dd id="summaryScore">0</dd></div>
+        <div class="summary-stat"><dt>Final difficulty</dt><dd id="summaryDifficulty">Level 1</dd></div>
+        <div class="summary-stat"><dt>Average reaction</dt><dd id="summaryReaction">N/A</dd></div>
+        <div class="summary-stat"><dt>Personal best</dt><dd id="summaryBest">0</dd></div>
+      </dl>
+      <div class="summary-actions"><button class="summary-play" id="summaryPlay" type="button">Play again</button></div>
+    </dialog>
     <p class="hint">How to play: hit each target before it disappears. Clicking empty space ends the round. The challenge gets faster as your hit count grows.</p>
   </main>
 
@@ -268,6 +361,14 @@
     const messageCopy = document.querySelector("#messageCopy");
     const gameStatus = document.querySelector("#gameStatus");
     const startButton = document.querySelector("#startButton");
+    const runSummary = document.querySelector("#runSummary");
+    const summaryTitle = document.querySelector("#summaryTitle");
+    const summaryCopy = document.querySelector("#summaryCopy");
+    const summaryScore = document.querySelector("#summaryScore");
+    const summaryDifficulty = document.querySelector("#summaryDifficulty");
+    const summaryReaction = document.querySelector("#summaryReaction");
+    const summaryBest = document.querySelector("#summaryBest");
+    const summaryPlay = document.querySelector("#summaryPlay");
 
     let score = 0;
     let running = false;
@@ -364,13 +465,19 @@
       messageTitle.textContent = newPersonalBest ? "New personal best!" : reason === "timeout" ? "Too slow" : "Round over";
       const ending = reason === "timeout" ? "The target disappeared before you clicked it." : "You clicked outside the target.";
       const averageReaction = reactionTimes.length
-        ? `Average reaction time: ${Math.round(reactionTimes.reduce((total, time) => total + time, 0) / reactionTimes.length)} ms.`
-        : "No successful hits to measure reaction time.";
-      messageCopy.textContent = `${ending} You hit ${score} ${score === 1 ? "target" : "targets"}. ${averageReaction} Personal best: ${personalBest}. Click play again to restart.`;
+        ? Math.round(reactionTimes.reduce((total, time) => total + time, 0) / reactionTimes.length)
+        : null;
+      messageCopy.textContent = `${ending} You hit ${score} ${score === 1 ? "target" : "targets"}.`;
       boardMessage.hidden = false;
       gameStatus.textContent = "Round ended.";
       startButton.textContent = "Play again";
-      startButton.focus({ preventScroll: true });
+      summaryTitle.textContent = newPersonalBest ? "New personal best!" : "Run summary";
+      summaryCopy.textContent = ending;
+      summaryScore.textContent = String(score);
+      summaryDifficulty.textContent = `Level ${difficultyLevel + 1}`;
+      summaryReaction.textContent = averageReaction === null ? "N/A" : `${averageReaction} ms`;
+      summaryBest.textContent = String(personalBest);
+      runSummary.showModal();
     }
 
     target.addEventListener("click", (event) => {
@@ -408,6 +515,13 @@
     });
 
     startButton.addEventListener("click", startRound);
+    summaryPlay.addEventListener("click", () => {
+      runSummary.close();
+      startRound();
+    });
+    runSummary.addEventListener("cancel", () => {
+      window.requestAnimationFrame(() => startButton.focus({ preventScroll: true }));
+    });
   </script>
 </body>
 </html>
